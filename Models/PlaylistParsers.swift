@@ -113,7 +113,7 @@ enum CUESheetParser {
             switch command {
             case "FILE":
                 flush()
-                file = quotedOrTrimmed(rest)
+                file = parseFileName(rest)
             case "TRACK":
                 flush()
                 let numberText = rest.split(separator: " ").first.map(String.init) ?? ""
@@ -142,6 +142,17 @@ enum CUESheetParser {
         flush()
 
         return CueSheet(file: file, title: albumTitle, performer: albumPerformer, tracks: tracks)
+    }
+
+    private static func parseFileName(_ value: String) -> String {
+        let trimmed = value.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix("\"") {
+            let afterOpening = trimmed.dropFirst()
+            if let closing = afterOpening.firstIndex(of: "\"") {
+                return String(afterOpening[..<closing])
+            }
+        }
+        return trimmed.split(separator: " ").first.map(String.init) ?? trimmed
     }
 
     private static func quotedOrTrimmed(_ value: String) -> String {
