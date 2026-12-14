@@ -84,5 +84,4 @@ On supported iOS versions where TrollStore is installed, open TrollStore → **+
 
 - The library is intentionally empty. Import, playback, and the rest of the feature set arrive in later phases.
 - There is no app extension, App Group, CloudKit, push notification, or paid entitlement in the core target.
-- The custom app icon asset slot is ready; the final icon art is added separately.
 - Code signing is intentionally disabled in CI. The produced IPA will not install on a stock device until re-signed by one of the tools above.
