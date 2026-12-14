@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class Playlist: Identifiable {
+final class Playlist {
     @Attribute(.unique) var id: UUID
     var name: String
     var notes: String
@@ -55,7 +55,7 @@ final class Playlist: Identifiable {
 }
 
 @Model
-final class SmartPlaylist: Identifiable {
+final class SmartPlaylist {
     @Attribute(.unique) var id: UUID
     var name: String
     var rulesJSON: String
@@ -177,7 +177,7 @@ struct SmartRule: Codable, Equatable, Identifiable, Sendable {
 }
 
 @Model
-final class PlayEvent: Identifiable {
+final class PlayEvent {
     @Attribute(.unique) var id: UUID
     var trackID: UUID
     var title: String
@@ -212,7 +212,7 @@ final class PlayEvent: Identifiable {
 }
 
 @Model
-final class SavedBookmark: Identifiable {
+final class SavedBookmark {
     @Attribute(.unique) var id: UUID
     var trackID: UUID
     var name: String
@@ -229,7 +229,7 @@ final class SavedBookmark: Identifiable {
 }
 
 @Model
-final class SavedLoop: Identifiable {
+final class SavedLoop {
     @Attribute(.unique) var id: UUID
     var trackID: UUID
     var name: String

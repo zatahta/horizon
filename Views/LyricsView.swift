@@ -389,8 +389,8 @@ struct TapToSyncView: View {
 
     private func stampCurrentLine() {
         guard lines.indices.contains(currentIndex) else { return }
-        if let previous = stamps.indices.contains(currentIndex - 1) ? stamps[currentIndex - 1] : nil,
-           player.currentTime < previous {
+        if currentIndex > 0, stamps.indices.contains(currentIndex - 1),
+           let previous = stamps[currentIndex - 1], player.currentTime < previous {
             message = "Stamp times must increase. Restart or undo."
             return
         }

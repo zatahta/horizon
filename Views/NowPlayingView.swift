@@ -264,7 +264,7 @@ struct NowPlayingView: View {
     }
 
     private func landscapeContent(proxy: GeometryProxy) -> some View {
-        let artSize = min(proxy.size.height * 0.42, proxy.size.width * 0.36, 290)
+        let artSize = min(proxy.size.height * 0.42, min(proxy.size.width * 0.36, 290))
         return HStack(spacing: HorizonSpacing.x6) {
             VStack(spacing: HorizonSpacing.x2) {
                 centerContent(artSize: artSize)

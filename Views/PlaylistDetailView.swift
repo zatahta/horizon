@@ -133,6 +133,8 @@ struct PlaylistDetailView: View {
         }
         .sheet(isPresented: $showAddTracks) {
             AddTracksToPlaylistSheet(playlist: playlist)
+                .environmentObject(library)
+                .environment(\.horizonPalette, palette)
         }
         .alert("Rename Playlist", isPresented: $showRename) {
             TextField("Name", text: $renameText)

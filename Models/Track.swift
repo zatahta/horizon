@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 @Model
-final class Track: Identifiable {
+final class Track {
     @Attribute(.unique) var id: UUID
     var title: String
     var artist: String

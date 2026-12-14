@@ -156,9 +156,15 @@ struct TrackCollectionView: View {
             set: { if let value = $0 { playlistSheetIDs = value.ids } else { playlistSheetIDs = nil } }
         )) { selection in
             AddToPlaylistSheet(trackIDs: selection.ids)
+                .environmentObject(library)
+                .environment(\.horizonPalette, palette)
                 .presentationDetents([.medium, .large])
         }
-        .sheet(item: $editTrack) { track in EditTrackView(track: track) }
+        .sheet(item: $editTrack) { track in
+            EditTrackView(track: track)
+                .environmentObject(library)
+                .environment(\.horizonPalette, palette)
+        }
     }
 
     private func playableTracks() -> [PlayableTrack] {

@@ -61,7 +61,7 @@ final class AudioPlayerService: NSObject, ObservableObject {
     }
 
     private let player = AudioPlayer()
-    private nonisolated let graph = GraphNodes()
+    nonisolated(unsafe) private let graph = GraphNodes()
     private let analyzer = SpectrumAnalyzer()
     private let settings: SettingsStore
     weak var library: LibraryService?
@@ -113,11 +113,6 @@ final class AudioPlayerService: NSObject, ObservableObject {
         bindSettings()
         startTimer()
         restorePersistedState()
-    }
-
-    deinit {
-        timer?.invalidate()
-        NotificationCenter.default.removeObserver(self)
     }
 
     // MARK: - Setup

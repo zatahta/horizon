@@ -63,6 +63,11 @@ struct RootView: View {
                 BackupService.automaticSnapshot(library: library, settings: settings)
             }
         }
+        .onOpenURL { url in
+            Task {
+                await library.importFiles([url], mode: .copy)
+            }
+        }
     }
 
     @EnvironmentObject private var lyrics: LyricsService

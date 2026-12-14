@@ -67,6 +67,8 @@ struct PlaylistsView: View {
             }
             .sheet(isPresented: $showCreateSmart) {
                 SmartPlaylistEditorView()
+                    .environmentObject(library)
+                    .environment(\.horizonPalette, palette)
             }
             .confirmationDialog(
                 "Delete playlist “\(showDeletePlaylist?.name ?? "")”?",
