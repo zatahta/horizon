@@ -48,8 +48,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          XCODEGEN_VERSION="2.49.1"
           if ! command -v xcodegen >/dev/null 2>&1; then
-            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+            curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+              "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+            unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen-download"
+            sudo install -m 755 "$RUNNER_TEMP/xcodegen-download/xcodegen/bin/xcodegen" /usr/local/bin/xcodegen
           fi
           xcodegen --version
 
