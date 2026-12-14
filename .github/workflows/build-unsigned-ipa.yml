@@ -123,6 +123,33 @@ jobs:
             CODE_SIGN_ENTITLEMENTS="" \
             ONLY_ACTIVE_ARCH=NO
 
+      - name: Verify embedded frameworks and rpath
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/Horizon.app"
+          test -d "$APP_PATH"
+          test -x "$APP_PATH/Horizon"
+          if ! otool -l "$APP_PATH/Horizon" | grep -A3 LC_RPATH | grep -q "@executable_path/Frameworks"; then
+            echo "Adding missing @executable_path/Frameworks rpath"
+            /usr/bin/install_name_tool -add_rpath "@executable_path/Frameworks" "$APP_PATH/Horizon"
+          fi
+          otool -l "$APP_PATH/Horizon" | grep -A3 LC_RPATH | grep -q "@executable_path/Frameworks"
+          missing=0
+          while read -r dependency; do
+            [ -n "$dependency" ] || continue
+            relative="${dependency#@rpath/}"
+            if [ ! -f "$APP_PATH/Frameworks/$relative" ]; then
+              echo "Missing embedded framework binary: $relative"
+              missing=1
+            fi
+          done < <(otool -L "$APP_PATH/Horizon" | awk '/@rpath\// { print $1 }')
+          if [ "$missing" -ne 0 ]; then
+            echo "Embedded frameworks are incomplete"
+            exit 1
+          fi
+          echo "Embedded frameworks and rpath verified"
+
       - name: Package unsigned IPA
         shell: bash
         run: |

@@ -50,6 +50,12 @@ targets:
         PRODUCT_NAME: Horizon
         PRODUCT_BUNDLE_IDENTIFIER: com.zatahta.horizon
         ENABLE_TESTABILITY: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-Wl,-rpath,@executable_path/Frameworks"
         INFOPLIST_FILE: App/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1,2"
