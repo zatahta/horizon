@@ -7,6 +7,11 @@ options:
   createIntermediateGroups: true
   groupSortPosition: top
 
+packages:
+  SFBAudioEngine:
+    url: https://github.com/sbooth/SFBAudioEngine
+    exactVersion: "0.15.0"
+
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -32,10 +37,13 @@ targets:
           - Info.plist
       - path: Views
       - path: Models
-      - path: Audio
-        buildPhase: none
       - path: Services
-        buildPhase: none
+      - path: Audio
+        excludes:
+          - .gitkeep
+    dependencies:
+      - package: SFBAudioEngine
+        product: SFBAudioEngine
     settings:
       base:
         PRODUCT_NAME: Horizon
