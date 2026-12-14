@@ -634,7 +634,7 @@ struct QueueView: View {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(track.title)
                             .font(HorizonTypography.footnote.font.weight(.medium))
-                            .foregroundStyle(track.isAvailable ? palette.textPrimary.color : palette.textTertiary.color)
+                            .foregroundStyle(palette.textPrimary.color)
                             .lineLimit(1)
                         Text(track.artist)
                             .font(HorizonTypography.caption.font)

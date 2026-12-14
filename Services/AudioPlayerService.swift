@@ -61,7 +61,7 @@ final class AudioPlayerService: NSObject, ObservableObject {
     }
 
     private let player = AudioPlayer()
-    nonisolated(unsafe) private let graph = GraphNodes()
+    private let graph = GraphNodes()
     private let analyzer = SpectrumAnalyzer()
     private let settings: SettingsStore
     weak var library: LibraryService?

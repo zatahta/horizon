@@ -429,6 +429,19 @@ final class LibraryService: ObservableObject {
         return parent.lastPathComponent
     }
 
+    private nonisolated static func regularFiles(under folder: URL) -> [URL] {
+        guard let enumerator = FileManager.default.enumerator(
+            at: folder,
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else { return [] }
+        var files: [URL] = []
+        for case let url as URL in enumerator {
+            files.append(url)
+        }
+        return files
+    }
+
     private nonisolated static func processFile(
         sourceURL: URL,
         appSupport: URL,
@@ -666,14 +679,9 @@ final class LibraryService: ObservableObject {
         let scoped = folderURL.startAccessingSecurityScopedResource()
         defer { if scoped { folderURL.stopAccessingSecurityScopedResource() } }
 
-        guard let enumerator = FileManager.default.enumerator(
-            at: folderURL,
-            includingPropertiesForKeys: [.isRegularFileKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        ) else { return 0 }
-
+        let files = Self.regularFiles(under: folderURL)
         var byName: [String: URL] = [:]
-        for case let url as URL in enumerator {
+        for url in files {
             if url.lastPathComponent.hasPrefix("._") { continue }
             byName[url.lastPathComponent.lowercased()] = url
         }

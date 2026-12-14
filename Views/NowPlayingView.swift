@@ -378,7 +378,7 @@ struct NowPlayingView: View {
 
     @ViewBuilder
     private var moreMenuItems: some View {
-        if let track = player.currentTrack {
+        if player.currentTrack != nil {
             Button {
                 showAddPlaylist = true
             } label: { Label("Add to Playlist", systemImage: "text.badge.plus") }
