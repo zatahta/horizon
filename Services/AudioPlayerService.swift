@@ -134,11 +134,13 @@ final class AudioPlayerService: NSObject, ObservableObject {
         let eq = graph.eq
         let pitch = graph.timePitch
         player.modifyProcessingGraph { engine in
+            let sourceFormat = source.outputFormat(forBus: 0)
+            engine.disconnectNodeOutput(source)
             engine.attach(eq)
             engine.attach(pitch)
-            engine.connect(eq, to: pitch, format: nil)
-            engine.connect(pitch, to: mixer, format: nil)
-            engine.connect(source, to: eq, format: nil)
+            engine.connect(eq, to: pitch, format: sourceFormat)
+            engine.connect(pitch, to: mixer, format: sourceFormat)
+            engine.connect(source, to: eq, format: sourceFormat)
         }
         let spectrumAnalyzer = analyzer
         mixer.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in

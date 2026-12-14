@@ -31,10 +31,17 @@ struct ArtistSplitter: Sendable {
         var masked = trimmed
         var placeholders: [(token: String, value: String)] = []
         for (index, allowed) in whitelist.enumerated() where allowed.count > 1 {
-            guard let range = masked.range(of: allowed, options: [.caseInsensitive]) else { continue }
-            let token = "\u{0001}\(index)\u{0002}"
-            placeholders.append((token, String(masked[range])))
-            masked.replaceSubrange(range, with: token)
+            var searchLocation = masked.startIndex
+            var occurrence = 0
+            while searchLocation < masked.endIndex,
+                  let range = masked.range(of: allowed, options: [.caseInsensitive], range: searchLocation..<masked.endIndex) {
+                let token = "\u{0001}\(index)_\(occurrence)\u{0002}"
+                placeholders.append((token, String(masked[range])))
+                let distance = masked.distance(from: masked.startIndex, to: range.lowerBound) + token.count
+                masked.replaceSubrange(range, with: token)
+                searchLocation = masked.index(masked.startIndex, offsetBy: distance)
+                occurrence += 1
+            }
         }
 
         var parts = [masked]

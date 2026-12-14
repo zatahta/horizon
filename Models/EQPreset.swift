@@ -88,28 +88,30 @@ enum AutoEQParser {
         var bands: [(frequency: Float, gain: Float)] = []
         for line in lines {
             let lower = line.lowercased()
-            guard lower.contains("freq") && lower.contains("gain") else { continue }
+            guard lower.contains("freq") || lower.contains("fc") || lower.contains("gain") else { continue }
             let tokens = line.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
             var frequency: Float?
             var gain: Float?
-            for token in tokens {
-                if token.lowercased().hasPrefix("fc"), let range = token.range(of: "fc", options: .caseInsensitive), let value = Float(token[range.upperBound...]) {
-                    frequency = value
-                }
-                if token.lowercased().hasPrefix("freq") {
-                    let value = token.lowercased().replacingOccurrences(of: "freq", with: "")
+            for (index, token) in tokens.enumerated() {
+                let key = token.lowercased()
+                if key == "fc" || key == "freq" || key == "frequency" {
+                    if index + 1 < tokens.count, let value = Float(tokens[index + 1]) {
+                        frequency = value
+                    }
+                } else if key.hasPrefix("fc") {
+                    let value = token.dropFirst(2)
                     if let parsed = Float(value) { frequency = parsed }
-                }
-                if token.lowercased().hasPrefix("gain") {
-                    let value = token.lowercased().replacingOccurrences(of: "gain", with: "")
+                } else if key.hasPrefix("freq") {
+                    let value = token.dropFirst(4)
+                    if let parsed = Float(value) { frequency = parsed }
+                } else if key == "gain" {
+                    if index + 1 < tokens.count, let value = Float(tokens[index + 1]) {
+                        gain = value
+                    }
+                } else if key.hasPrefix("gain") {
+                    let value = token.dropFirst(4)
                     if let parsed = Float(value) { gain = parsed }
                 }
-            }
-            if frequency == nil, tokens.count >= 4, tokens[0].lowercased() == "fc", let value = Float(tokens[1]) {
-                frequency = value
-            }
-            if gain == nil, tokens.count >= 4, tokens[2].lowercased() == "gain", let value = Float(tokens[3]) {
-                gain = value
             }
             if let frequency, let gain {
                 bands.append((frequency, gain))
@@ -120,7 +122,12 @@ enum AutoEQParser {
         var gains: [Float] = []
         for target in EQPreset.bandFrequencies {
             let nearest = bands.min(by: { abs($0.frequency - target) < abs($1.frequency - target) })
-            gains.append(nearest?.gain ?? 0)
+            if let nearest, nearest.frequency > 0, target > 0 {
+                let ratio = max(Float(target), nearest.frequency) / min(Float(target), nearest.frequency)
+                gains.append(ratio <= 1.6 ? nearest.gain : 0)
+            } else {
+                gains.append(0)
+            }
         }
         return EQPreset(name: "AutoEQ Parametric", gains: gains).normalized()
     }

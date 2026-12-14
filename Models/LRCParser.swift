@@ -132,7 +132,7 @@ enum LRCParser {
             let wordTags = wordTagPattern?.matches(in: line, range: fullRange) ?? []
 
             if !tags.isEmpty {
-                let lyricText = removeMatches(wordTags, from: removeMatches(tags, from: line))
+                let lyricText = removeTagRanges(tags + wordTags, from: line)
                     .trimmingCharacters(in: .whitespaces)
                 if lyricText.isEmpty { continue }
                 for tag in tags {
@@ -207,19 +207,18 @@ enum LRCParser {
             let textEnd = index + 1 < matches.count ? matches[index + 1].range.location : ns.length
             guard textEnd > textStart else { continue }
             let wordText = ns.substring(with: NSRange(location: textStart, length: textEnd - textStart))
-            let cleaned = removeMatches(matches, from: wordText)
-            if !cleaned.isEmpty {
-                words.append(LyricWord(time: time, text: cleaned))
+            if !wordText.isEmpty {
+                words.append(LyricWord(time: time, text: wordText))
             }
         }
         return words
     }
 
-    private static func removeMatches(_ matches: [NSTextCheckingResult], from string: String) -> String {
+    private static func removeTagRanges(_ matches: [NSTextCheckingResult], from string: String) -> String {
         guard !matches.isEmpty else { return string }
         let mutable = NSMutableString(string: string)
-        for match in matches.reversed() {
-            guard match.range.location != NSNotFound else { continue }
+        for match in matches.sorted(by: { $0.range.location > $1.range.location }) {
+            guard match.range.location != NSNotFound, match.range.location + match.range.length <= mutable.length else { continue }
             mutable.replaceCharacters(in: match.range, with: "")
         }
         return mutable as String
