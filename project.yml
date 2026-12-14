@@ -1,0 +1,78 @@
+name: Horizon
+
+options:
+  bundleIdPrefix: com.zatahta
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+    SWIFT_STRICT_CONCURRENCY: targeted
+    CLANG_ENABLE_MODULES: YES
+    DEAD_CODE_STRIPPING: YES
+
+targets:
+  Horizon:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+      - path: Views
+      - path: Models
+      - path: Audio
+        buildPhase: none
+      - path: Services
+        buildPhase: none
+    settings:
+      base:
+        PRODUCT_NAME: Horizon
+        PRODUCT_BUNDLE_IDENTIFIER: com.zatahta.horizon
+        INFOPLIST_FILE: App/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  HorizonTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Horizon
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zatahta.horizon.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Horizon.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Horizon"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  Horizon:
+    build:
+      targets:
+        Horizon: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - name: HorizonTests
+    archive:
+      config: Release

@@ -1,0 +1,153 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    name: Test and build unsigned IPA
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          selected_app=""
+          selected_version="0"
+          for app in /Applications/Xcode*.app; do
+            [ -d "$app" ] || continue
+            version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/version.plist" 2>/dev/null || echo "0")
+            if [ "$(printf '%s\n%s\n' "$selected_version" "$version" | sort -V | tail -n 1)" = "$version" ]; then
+              selected_app="$app"
+              selected_version="$version"
+            fi
+          done
+          if [ -n "$selected_app" ]; then
+            sudo xcode-select -s "$selected_app/Contents/Developer"
+            echo "Selected $selected_app ($selected_version)"
+          fi
+          xcodebuild -version
+          xcodebuild -showsdks | grep -E 'iphoneos|iphonesimulator'
+
+      - name: Install XcodeGen
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            build/SourcePackages
+          key: ${{ runner.os }}-spm-${{ hashFiles('project.yml', '**/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Validate Info.plist and privacy manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          plutil -lint App/Info.plist
+          plutil -lint App/PrivacyInfo.xcprivacy
+
+      - name: Run unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          SIMULATOR_ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for runtime in sorted(data.keys(), reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              for device in data[runtime]:
+                  if device.get("isAvailable") and "iPhone" in device.get("name", ""):
+                      print(device["udid"])
+                      sys.exit(0)
+          raise SystemExit("No available iPhone simulator found")
+          ')
+          echo "Using simulator $SIMULATOR_ID"
+          xcodebuild test \
+            -project Horizon.xcodeproj \
+            -scheme Horizon \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -derivedDataPath build/DerivedData \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            -resultBundlePath build/TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Build Release for iphoneos (unsigned)
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project Horizon.xcodeproj \
+            -scheme Horizon \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            -clonedSourcePackagesDirPath build/SourcePackages \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            ONLY_ACTIVE_ARCH=NO
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/Horizon.app"
+          test -d "$APP_PATH"
+          test -x "$APP_PATH/Horizon"
+          rm -rf dist Payload
+          mkdir -p dist Payload
+          ditto "$APP_PATH" "Payload/Horizon.app"
+          /usr/bin/zip -qry "dist/Horizon-unsigned.ipa" Payload
+          rm -rf Payload
+          unzip -t "dist/Horizon-unsigned.ipa"
+          unzip -l "dist/Horizon-unsigned.ipa"
+          shasum -a 256 "dist/Horizon-unsigned.ipa" | tee "dist/Horizon-unsigned.ipa.sha256"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-test-results
+          path: build/TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-unsigned-ipa
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
